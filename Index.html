@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="home.png">
+    <title>TEMPOYAK: Zakat, Infak, Sedekah, Hadiah</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Quicksand:wght@600;700&display=swap');
+
+        :root { --gold: #ffd700; --red-jambi: #5d1916; }
+
+        body { 
+            margin: 0; padding: 0; 
+            font-family: 'Quicksand', sans-serif; 
+            overflow: hidden; 
+            touch-action: none; 
+            user-select: none; 
+            background-color: #000; 
+            height: 100vh; width: 100vw; 
+        }
+
+        .screen { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            display: none; flex-direction: column; align-items: center; 
+            background-size: cover; background-position: center;
+        }
+        .screen.active { display: flex; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #screen-home { background-image: url('bg_jambi.png'); justify-content: center; }
+        #screen-game { background-image: url('bg_game.png'); position: relative; }
+
+        .menu-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        .btn-menu {
+            width: 350px;
+            height: auto;
+            cursor: pointer;
+            transition: transform 0.2s;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+        }
+
+        .btn-menu:active { transform: scale(0.95); }
+
+        .top-left-ctrl { position: absolute; top: 220px; left: 320px; display: flex; gap: 10px; z-index: 150; }
+        
+        #top-bar { 
+            position: absolute; top: 15px; left: 0; right: 0; 
+            display: flex; justify-content: space-between; align-items: flex-start; 
+            padding: 0 20px; pointer-events: none; z-index: 100; 
+        }
+        
+        #level-indicator img { 
+            height: 110px; 
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); 
+            pointer-events: auto;
+            position: relative;
+            left: 665px;
+            top: 55px;
+        }
+
+        #mission-panel { 
+            display: flex; 
+            flex-direction: row; 
+            flex-wrap: nowrap;  
+            gap: 8px; 
+            pointer-events: auto; 
+            margin-top: 200px;    
+            margin-right: 320px;
+        }
+
+        .mission-slot { 
+            width: 75px; height: 90px; 
+            background: linear-gradient(145deg, #fffcf0, #f7e8a4); 
+            border: 2px solid #b8860b; border-radius: 12px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            font-size: 9px; font-weight: bold; color: #3e2723; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3); text-align: center; transition: 0.3s;
+        }
+
+        .mission-slot.done { 
+            background: linear-gradient(145deg, #ffd700, #daa520); 
+            border-color: #5d1916; color: #5d1916; 
+            transform: scale(1.05); box-shadow: 0 0 15px var(--gold); 
+        }
+
+        #workspace { 
+            position: absolute; top: 120px; bottom: 250px; 
+            width: 100%; z-index: 10; 
+        }
+
+        #library { 
+            position: absolute; bottom: 180px; 
+            width: 100%; height: 130px; 
+            display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; 
+            gap: 15px; overflow-x: auto; padding: 10px; z-index: 20; 
+        }
+
+        .token { 
+            min-width: 80px; height: 85px; background: #fff; 
+            border-radius: 15px; border-bottom: 5px solid #8d6e63; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3); 
+        }
+        .token.dragging { position: fixed !important; z-index: 9999; pointer-events: none; transform: scale(1.1); }
+        .token .emoji { font-size: 32px; }
+        .token .label { font-size: 10px; font-weight: bold; color: #3e2723; margin-top: 4px; text-align: center; }
+
+        .ctrl-bar { position: absolute; bottom: 110px; width: 100%; display: flex; justify-content: center; gap: 50px; z-index: 2000; }
+        .ctrl-btn { width: 80px; height: 80px; cursor: pointer; transition: 0.2s; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 3000; justify-content: center; align-items: center; }
+        .popup-card { background: white; padding: 25px; width: 85%; max-width: 400px; border-radius: 20px; text-align: center; border: 4px solid var(--gold); }
+        .quiz-opt { display: block; width: 100%; margin: 10px 0; padding: 15px; background: #f0f0f0; border: 2px solid #ccc; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        .quiz-opt.correct { background: #d4edda; border-color: #28a745; }
+        .quiz-opt.wrong { background: #f8d7da; border-color: #dc3545; }
+
+        .judul-wow { animation: floatGlow 3s ease-in-out infinite; width: 180%; max-width: 600px; margin-top: -100px; }
+        @keyframes floatGlow { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 10px var(--gold)); } 50% { transform: translateY(-10px); filter: drop-shadow(0 0 20px var(--gold)); } }
+
+        @keyframes hintGlow {
+            0% { transform: scale(1); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+            50% { transform: scale(1.1); box-shadow: 0 0 20px var(--gold); border: 3px solid var(--gold); background: #fffde7; }
+            100% { transform: scale(1); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        }
+        .hint-active { animation: hintGlow 0.8s ease-in-out infinite !important; z-index: 100; }
+
+        @keyframes rainbowGlow {
+            0% { border-color: #ff0000; box-shadow: 0 0 25px #ff0000; }
+            33% { border-color: #00ff00; box-shadow: 0 0 25px #00ff00; }
+            66% { border-color: #0000ff; box-shadow: 0 0 25px #0000ff; }
+            100% { border-color: #ff0000; box-shadow: 0 0 25px #ff0000; }
+        }
+        .tamat-wow { animation: rainbowGlow 2s linear infinite !important; }
+        
+        .confetti {
+            position: fixed; width: 12px; height: 12px; background: var(--gold);
+            top: -20px; z-index: 4000; border-radius: 2px;
+            animation: fall linear forwards;
+        }
+        @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen" style="position:fixed; top:0; left:0; width:100%; height:100%; background:var(--red-jambi); z-index:9999; display:flex; flex-direction:column; justify-content:center; align-items:center; color:var(--gold);">
+        <img src="maskot_jambi.png" style="width:120px; animation: pulse 2s infinite;">
+        <h1 style="font-family:'Cinzel'; margin-top:20px;">TEMPOYAK</h1>
+        <div id="loading-bar-container" style="width:200px; height:8px; background:rgba(255,255,255,0.2); border-radius:5px; margin-top:20px; overflow:hidden;">
+            <div id="loading-bar" style="width:0%; height:100%; background:var(--gold); transition: width 0.3s;"></div>
+        </div>
+    </div>
+
+    <audio id="bgm" loop><source src="sound_bg.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-correct"><source src="benar.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-pop"><source src="pop.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-win"><source src="audio_akhir.mp3" type="audio/mpeg"></audio>
+    <audio id="sfx-wrong"><source src="pop.mp3" type="audio/mpeg"></audio>
+
+    <div id="screen-home" class="screen active">
+        <img src="judul.png" class="judul-wow">
+        <div class="menu-container">
+            <img src="mulai.png" class="btn-menu" onclick="triggerLanjut(1)">
+            <img src="profil.png" class="btn-menu" onclick="window.location.href='info.html'">
+            <img src="zoom.png" class="btn-menu" style="width: 200px;" onclick="toggleFullScreen()">
+        </div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div class="top-left-ctrl">
+            <img src="home.png" class="ctrl-btn" style="width:75px; height:75px;" onclick="goHome()">
+            <img src="sound.png" class="ctrl-btn snd-toggle" style="width:75px; height:75px;" onclick="toggleSound()">
+        </div>
+        
+        <div id="top-bar">
+            <div id="level-indicator"></div>
+            <div id="mission-panel"></div>
+        </div>
+
+        <div id="workspace"></div>
+        <div id="library"></div>
+
+        <div class="ctrl-bar">
+            <img src="bantuan.png" class="ctrl-btn" onclick="giveHint()">
+            <img src="tong.png" class="ctrl-btn" onclick="clearWorkspace()">
+            <img src="zoom.png" class="ctrl-btn" onclick="toggleFullScreen()">
+        </div>
+    </div>
+
+    <div id="modal-transition" class="modal-overlay">
+        <div class="popup-card" style="background:none; border:none;">
+            <img id="lanjut-img-src" src="lanjut_level1.png" style="width:100%; cursor:pointer;" onclick="startCurrentLevel()">
+        </div>
+    </div>
+
+    <div id="modal-quiz" class="modal-overlay">
+        <div class="popup-card" id="quiz-card">
+            <h3 id="quiz-title" style="color:var(--red-jambi);"></h3>
+            <div id="score-display"></div>
+            <p id="q-text" style="font-weight:bold; margin:15px 0;"></p>
+            <div id="q-options"></div>
+        </div>
+    </div>
+
+    <div id="modal-found" class="modal-overlay">
+        <div class="popup-card">
+            <div id="f-emoji" style="font-size: 60px;"></div>
+            <h2 id="f-title" style="color:var(--red-jambi); margin:10px 0;"></h2>
+            <p id="f-msg" style="background:#f9f9f9; padding:15px; border-radius:15px; border-left:5px solid var(--gold); font-size:14px;"></p>
+            <button style="width:100%; padding:15px; background:var(--red-jambi); color:var(--gold); border:none; border-radius:10px; font-weight:bold; cursor:pointer; margin-top:15px;" onclick="closeFound()">ALHAMDULILLAH!</button>
+        </div>
+    </div>
+
+    <script src="data-game.js"></script>
+
+    <script>
+        let currentLevel = 1, foundRecipes = [], quizIdx = 0, activeRecipes = [], quizQueue = [];
+        let isMuted = false, totalScore = 0, levelScore = 0, quizIsLocked = false;
+        let isHintUsed = false, levelStartTime = 0;
+
+        window.onload = () => {
+            let bar = document.getElementById('loading-bar');
+            let prog = 0;
+            let inv = setInterval(() => {
+                prog += 10;
+                bar.style.width = prog + '%';
+                if (prog >= 100) {
+                    clearInterval(inv);
+                    setTimeout(() => document.getElementById('splash-screen').style.display = 'none', 500);
+                }
+            }, 100);
+        };
+
+        function triggerLanjut(lvl) {
+            currentLevel = lvl;
+            if (!isMuted) document.getElementById('bgm').play().catch(()=>{});
+            document.getElementById('lanjut-img-src').src = `lanjut_level${lvl}.png`;
+            document.getElementById('modal-transition').style.display = 'flex';
+        }
+
+        function startCurrentLevel() {
+            document.getElementById('modal-transition').style.display = 'none';
+            levelStartTime = Date.now();
+            initLevel(currentLevel);
+        }
+
+        function initLevel(l) {
+            foundRecipes = []; quizIdx = 0; levelScore = 0; isHintUsed = false;
+            document.getElementById('screen-home').classList.remove('active');
+            document.getElementById('screen-game').classList.add('active');
+            document.getElementById('level-indicator').innerHTML = `<img src="level${l}.png">`;
+
+            let count = (l === 1) ? 3 : (l === 2 ? 4 : 5);
+            activeRecipes = [...bankRecipes].sort(() => 0.5 - Math.random()).slice(0, count);
+            // MENGACAK BANK KUIS
+            quizQueue = [...bankQuizzes].sort(() => 0.5 - Math.random()).slice(0, 3);
+            
+            clearWorkspace();
+            renderMissions(); 
+            renderLibrary();
+        }
+
+        function renderMissions() {
+            const panel = document.getElementById('mission-panel'); panel.innerHTML = '';
+            activeRecipes.forEach((r, i) => {
+                const div = document.createElement('div'); div.className = 'mission-slot';
+                div.id = `m-${r.id}`;
+                div.innerHTML = `<div style="font-size:24px">?</div><div>${itemsDB[r.id].n}</div>`;
+                panel.appendChild(div);
+            });
+        }
+
+        function renderLibrary() {
+            const lib = document.getElementById('library'); lib.innerHTML = '';
+            let ingredients = [];
+            activeRecipes.forEach(r => ingredients.push(...r.in));
+            
+            // PERBAIKAN: MENGACAK IKON DI LIBRARY
+            let uniqueIngredients = [...new Set(ingredients)].sort(() => 0.5 - Math.random());
+
+            uniqueIngredients.forEach(k => {
+                const el = document.createElement('div'); el.className = 'token';
+                el.innerHTML = `<div class="emoji">${itemsDB[k].e}</div><div class="label">${itemsDB[k].n}</div>`;
+                el.onmousedown = (e) => startDrag(k, e);
+                el.ontouchstart = (e) => startDrag(k, e);
+                lib.appendChild(el);
+            });
+        }
+
+        function startDrag(id, e) {
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            const drag = document.createElement('div'); drag.className = 'token dragging';
+            drag.innerHTML = `<div class="emoji">${itemsDB[id].e}</div><div class="label">${itemsDB[id].n}</div>`;
+            document.body.appendChild(drag);
+            const move = (x, y) => { drag.style.left = (x-40)+'px'; drag.style.top = (y-40)+'px'; };
+            move(cx, cy);
+            const onMove = (me) => move(me.touches ? me.touches[0].clientX : me.clientX, me.touches ? me.touches[0].clientY : me.clientY);
+            const onEnd = () => { 
+                checkMerge(id, drag.getBoundingClientRect()); 
+                drag.remove(); 
+                window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onEnd);
+                window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd);
+            };
+            window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onEnd);
+            window.addEventListener('touchmove', onMove, {passive:false}); window.addEventListener('touchend', onEnd);
+        }
+
+        function checkMerge(id, rect) {
+            const ws = document.getElementById('workspace'); 
+            const wsRect = ws.getBoundingClientRect();
+            if (rect.top < wsRect.bottom && rect.bottom > wsRect.top) {
+                const existing = ws.getElementsByClassName('token');
+                let merged = false;
+                for (let it of existing) {
+                    const r = it.getBoundingClientRect();
+                    if (Math.abs(rect.left - r.left) < 60 && Math.abs(rect.top - r.top) < 60) {
+                        const targetId = it.dataset.id;
+                        const match = activeRecipes.find(rcp => rcp.in.includes(id) && rcp.in.includes(targetId) && id !== targetId);
+                        if (match) { 
+                            it.remove(); 
+                            showFound(match); 
+                            merged = true; 
+                            return; 
+                        } else {
+                            levelScore -= 5;
+                            if(levelScore < 0) levelScore = 0;
+                            playSfx('wrong');
+                            merged = true;
+                        }
+                    }
+                }
+                if(!merged) {
+                    const clone = document.createElement('div'); 
+                    clone.className = 'token'; clone.dataset.id = id; clone.style.position = 'absolute'; 
+                    clone.style.left = (rect.left - wsRect.left) + 'px'; clone.style.top = (rect.top - wsRect.top) + 'px';
+                    clone.innerHTML = `<div class="emoji">${itemsDB[id].e}</div><div class="label">${itemsDB[id].n}</div>`;
+                    clone.onmousedown = (e) => { clone.remove(); startDrag(id, e); };
+                    ws.appendChild(clone);
+                    playSfx('pop');
+                }
+            }
+        }
+
+        function showFound(recipe) {
+            if (foundRecipes.includes(recipe.id)) return;
+            foundRecipes.push(recipe.id);
+            playSfx('correct');
+            document.querySelectorAll('.token').forEach(t => t.classList.remove('hint-active'));
+            
+            if (!isHintUsed) levelScore += 20;
+            isHintUsed = false; 
+
+            document.getElementById('f-emoji').innerText = itemsDB[recipe.id].e;
+            document.getElementById('f-title').innerText = itemsDB[recipe.id].n;
+            document.getElementById('f-msg').innerText = recipe.msg;
+            document.getElementById('modal-found').style.display = 'flex';
+            const slot = document.getElementById(`m-${recipe.id}`);
+            if (slot) {
+                slot.classList.add('done');
+                slot.innerHTML = `<div style="font-size:24px">${itemsDB[recipe.id].e}</div><div>${itemsDB[recipe.id].n}</div>`;
+            }
+        }
+
+        function closeFound() {
+            document.getElementById('modal-found').style.display = 'none';
+            if (foundRecipes.length === activeRecipes.length) {
+                setTimeout(() => { document.getElementById('modal-quiz').style.display = 'flex'; renderQuiz(); }, 500);
+            }
+        }
+
+        function renderQuiz() {
+            quizIsLocked = false;
+            // PERBAIKAN: MENGGUNAKAN .pop() AGAR SOAL BERGANTI DAN TIDAK TERULANG
+            const q = quizQueue.pop(); 
+            
+            if (!q) { finishLevel(); return; }
+            document.getElementById('quiz-title').innerText = "KUIS BERKAH";
+            document.getElementById('q-text').innerText = q.q;
+            const optPanel = document.getElementById('q-options');
+            optPanel.innerHTML = '';
+            q.o.forEach((txt, i) => {
+                const b = document.createElement('button'); b.className = 'quiz-opt'; b.innerText = txt;
+                b.onclick = () => { 
+                    if (quizIsLocked) return;
+                    quizIsLocked = true;
+                    if (i === q.a) { 
+                        b.classList.add('correct'); 
+                        levelScore += 10; 
+                        playSfx('correct'); 
+                    } else { 
+                        b.classList.add('wrong'); 
+                        levelScore -= 5; 
+                        if(levelScore < 0) levelScore = 0;
+                        playSfx('wrong'); 
+                    }
+                    setTimeout(() => { renderQuiz(); }, 1200);
+                };
+                optPanel.appendChild(b);
+            });
+        }
+
+        function finishLevel() {
+            const timeTaken = (Date.now() - levelStartTime) / 1000;
+            let timeBonus = 0;
+            if(timeTaken < 30) timeBonus = 30;
+            else if(timeTaken < 60) timeBonus = 15;
+            
+            levelScore += timeBonus;
+            totalScore += levelScore;
+
+            const optPanel = document.getElementById('q-options');
+            const qCard = document.getElementById('quiz-card');
+            let bonusNote = timeBonus > 0 ? `<br><small style="color:green">+${timeBonus} Bonus Kecepatan!</small>` : "";
+            
+            if(currentLevel === 3) {
+                playSfx('win');
+                qCard.classList.add('tamat-wow');
+                document.getElementById('quiz-title').innerText = "🏆 MAESTRO TEMPOYAK 🏆";
+                document.getElementById('q-text').innerHTML = `<div style="font-size:18px; color:var(--red-jambi);">LUAR BIASA! KAMU MENAMATKAN GAME</div>Skor Level Ini: ${levelScore}${bonusNote}<br><b style="font-size:22px;">Total Skor Akhir: ${totalScore}</b>`;
+                for(let i=0; i<60; i++) { setTimeout(createConfetti, i*50); }
+                optPanel.innerHTML = `<button class="quiz-opt" style="background:var(--gold); color:var(--red-jambi);" onclick="goHome()">ALHAMDULILLAH (MAIN LAGI)</button>`;
+            } else {
+                document.getElementById('quiz-title').innerText = "LEVEL SELESAI!";
+                document.getElementById('q-text').innerHTML = `Skor Level Ini: ${levelScore}${bonusNote}`;
+                optPanel.innerHTML = `<button class="quiz-opt" onclick="nextLvl()">LANJUT KE LEVEL ${currentLevel+1}</button>`;
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#ffd700', '#ff0000', '#ffffff', '#00ff00', '#4169e1'];
+            const conf = document.createElement('div');
+            conf.className = 'confetti';
+            conf.style.left = Math.random() * 100 + 'vw';
+            conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            const dur = Math.random() * 3 + 2;
+            conf.style.animation = `fall ${dur}s linear forwards`;
+            document.body.appendChild(conf);
+            setTimeout(() => conf.remove(), dur * 1000);
+        }
+
+        function nextLvl() { document.getElementById('modal-quiz').style.display = 'none'; triggerLanjut(currentLevel + 1); }
+        
+        function giveHint() { 
+            const target = activeRecipes.find(r => !foundRecipes.includes(r.id));
+            if (target) {
+                isHintUsed = true;
+                const b1_id = target.in[0], b2_id = target.in[1];
+                document.querySelectorAll('#library .token').forEach(t => {
+                    const label = t.querySelector('.label').innerText;
+                    if (label === itemsDB[b1_id].n || label === itemsDB[b2_id].n) {
+                        t.classList.add('hint-active');
+                        setTimeout(() => t.classList.remove('hint-active'), 6000);
+                    }
+                });
+            }
+        }
+
+        function clearWorkspace() { document.getElementById('workspace').innerHTML = ''; }
+        function toggleSound() { isMuted = !isMuted; const bgm = document.getElementById('bgm'); isMuted ? bgm.pause() : bgm.play(); }
+        function goHome() { window.location.reload(); }
+        function playSfx(id) { if (!isMuted) document.getElementById('sfx-'+id).play(); }
+        function toggleFullScreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+    </script>
+</body>
+</html>
